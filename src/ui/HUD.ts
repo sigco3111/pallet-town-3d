@@ -15,6 +15,7 @@ import './ui.css';
 import type { GameContext } from '../core/Context';
 import type { Interactable } from '../world/Interaction';
 import { LoadingScreen, StartCard, el } from './Menu';
+import { t as i18nT } from '../i18n';
 import { DialogueBox } from './Dialogue';
 
 /** Pretty names for the raw key codes an interactable can ask for. */
@@ -195,7 +196,7 @@ export class HUD {
       this.start.hide();
       this.crosshair.classList.add('is-on');
       this.setFocus(this.ctx.interaction.focused);
-      this.showHint('Hold the left mouse button to look around');
+      this.showHint(i18nT('hudHintDragLook'));
       return;
     }
 

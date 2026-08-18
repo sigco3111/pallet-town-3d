@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { initKorean, setLanguage, applyStatic } from './i18n';
 import { Engine } from './core/Engine';
 import { EVENTS } from './core/Context';
 import { World } from './world/World';

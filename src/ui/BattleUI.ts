@@ -1,5 +1,6 @@
 import './battle.css';
 import { el } from './Menu';
+import { t as i18nT, moveDisplayName } from '../i18n';
 import { MOVES, type MoveDef } from '../gameplay/battle/data';
 import type { MoveSlot } from '../gameplay/battle/BattleEngine';
 
@@ -85,7 +86,7 @@ export class BattleUI {
     root.appendChild(row);
 
     const bar = el('div', 'pt-hpbar');
-    bar.appendChild(el('span', 'pt-hpbar__label', 'HP'));
+    bar.appendChild(el('span', 'pt-hpbar__label', i18nT('battleHpLabel')));
     const fill = el('div', 'pt-hpbar__fill');
     bar.appendChild(fill);
     root.appendChild(bar);
@@ -180,11 +181,11 @@ export class BattleUI {
     this.grid.classList.remove('is-moves');
     this.buildButtons(
       [
-        { label: 'Fight', sub: 'Choose a move', cls: 'pt-bbtn--fight', choice: { kind: 'fight' } as MenuChoice },
-        { label: 'Run', sub: 'Flee the battle', cls: 'pt-bbtn--run', choice: { kind: 'run' } as MenuChoice },
+        { label: i18nT('battleMenuFight'), sub: i18nT('battleMenuFightSub'), cls: 'pt-bbtn--fight', choice: { kind: 'fight' } as MenuChoice },
+        { label: i18nT('battleMenuRun'), sub: i18nT('battleMenuRunSub'), cls: 'pt-bbtn--run', choice: { kind: 'run' } as MenuChoice },
       ],
     );
-    this.hint.textContent = 'E confirm';
+    this.hint.textContent = i18nT('battleMenuHintMain');
     this.actions.classList.add('is-on');
   }
 
@@ -195,7 +196,7 @@ export class BattleUI {
       moves.map((slot, i) => {
         const def: MoveDef = MOVES[slot.id];
         return {
-          label: def.name,
+          label: moveDisplayName(def.id),
           subChip: def.type,
           sub: `PP ${slot.pp}/${def.pp}`,
           cls: '',
@@ -204,7 +205,7 @@ export class BattleUI {
         };
       }),
     );
-    this.hint.textContent = 'Q back · E confirm';
+    this.hint.textContent = i18nT('battleMenuHintMoves');
     this.actions.classList.add('is-on');
   }
 

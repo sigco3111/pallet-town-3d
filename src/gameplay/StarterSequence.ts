@@ -3,6 +3,7 @@ import type { GameContext } from '../core/Context';
 import { EVENTS } from '../core/Context';
 import { buildPokeBall, buildStarter, STARTERS, type Creature, type StarterId, type PokeBall } from './Pokemon';
 import { clamp } from '../core/Noise';
+import { t as i18nT } from '../i18n';
 
 /**
  * The starter choice.
@@ -135,6 +136,7 @@ export function buildStarterSequence(ctx: GameContext): void {
   /* Interaction                                                       */
   /* ---------------------------------------------------------------- */
 
+  const oakName = i18nT('speakerOak');
   const say = (speaker: string, lines: string[], onDone?: () => void): void => {
     ctx.events.emit(EVENTS.SAY, { speaker, lines, onDone });
   };
@@ -146,7 +148,7 @@ export function buildStarterSequence(ctx: GameContext): void {
       // Anchor the prompt above the ball so it does not sit inside it.
       position: slot.anchor.clone().add(new THREE.Vector3(0, 0.12, 0)),
       radius: 1.6,
-      label: `Look at ${slot.name}`,
+      label: i18nT('promptLookAt').replaceAll('${name}', slot.name),
       highlight: slot.ball.group,
       enabled: () => phase !== 'chosen',
       onInteract: () => onSlotInteract(i),
@@ -172,10 +174,11 @@ export function buildStarterSequence(ctx: GameContext): void {
     slots[i].target = 1;
     updateLabels();
 
-    say('PROF. OAK', [
-      `So! You're interested in ${slots[i].name}?`,
+    // oakName hoisted to outer scope; no-op here
+    say(oakName, [
+      i18nT('oakPreviewLine1').replaceAll('${name}', slots[i].name),
       slots[i].blurb,
-      `Take your time. Press E again to choose ${slots[i].name}, or go and meet the others first.`,
+      i18nT('oakPreviewLine3').replaceAll('${name}', slots[i].name),
     ]);
   }
 
@@ -191,11 +194,11 @@ export function buildStarterSequence(ctx: GameContext): void {
     updateLabels();
 
     say(
-      'PROF. OAK',
+      oakName,
       [
-        `${slot.name}, is it? A fine choice!`,
-        `${slot.name} seems delighted to meet you.`,
-        'This Pokemon is yours now. Take good care of it!',
+        i18nT('oakCommitLine1').replaceAll('${name}', slot.name),
+        i18nT('oakCommitLine2').replaceAll('${name}', slot.name),
+        i18nT('oakCommitLine3'),
       ],
       () => ctx.events.emit(EVENTS.STARTER_CHOSEN, { id: slot.id, name: slot.name }),
     );
@@ -207,8 +210,8 @@ export function buildStarterSequence(ctx: GameContext): void {
       if (!item) continue;
       item.label =
         phase === 'previewing' && active === i
-          ? `Choose ${slots[i].name}`
-          : `Look at ${slots[i].name}`;
+          ? i18nT('promptChoose').replaceAll('${name}', slots[i].name)
+          : i18nT('promptLookAt').replaceAll('${name}', slots[i].name);
     }
   }
 
@@ -223,10 +226,11 @@ export function buildStarterSequence(ctx: GameContext): void {
     if (introPlayed) return;
     if (ctx.camera.position.distanceTo(tableCenter) < 2.8) {
       introPlayed = true;
-      say('PROF. OAK', [
-        'Ah, there you are! I was hoping you would come.',
-        'Inside these three Poke Balls are three Pokemon. You may have one.',
-        'Go on — take a look at each of them, and choose the one you like.',
+      // oakName hoisted to outer scope; no-op here
+    say(oakName, [
+        i18nT('oakIntroLine1'),
+        i18nT('oakIntroLine2'),
+        i18nT('oakIntroLine3'),
       ]);
     }
   });

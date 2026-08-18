@@ -7,6 +7,8 @@
  */
 
 /** Small DOM helper — keeps the builders below readable. */
+import { t as i18nT } from '../i18n';
+
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
@@ -47,9 +49,9 @@ export class LoadingScreen {
     const inner = el('div', 'pt-loading__inner');
     inner.appendChild(el('div', 'pt-mark'));
 
-    const h1 = el('h1', 'pt-title', 'PALLET TOWN');
+    const h1 = el('h1', 'pt-title', i18nT('loadingTownHeading'));
     inner.appendChild(h1);
-    inner.appendChild(el('p', 'pt-subtitle', 'Shades of your journey'));
+    inner.appendChild(el('p', 'pt-subtitle', i18nT('loadingSubtitle')));
 
     const bar = el('div', 'pt-bar');
     this.fill = el('div', 'pt-bar__fill');
@@ -57,8 +59,8 @@ export class LoadingScreen {
     inner.appendChild(bar);
 
     const row = el('div', 'pt-loading__row');
-    this.stepEl = el('div', 'pt-loading__step', 'Waking the town…');
-    this.pctEl = el('div', 'pt-loading__pct', '0%');
+    this.stepEl = el('div', 'pt-loading__step', i18nT('loadingWaking'));
+    this.pctEl = el('div', 'pt-loading__pct', i18nT('loadingPct'));
     row.appendChild(this.stepEl);
     row.appendChild(this.pctEl);
     inner.appendChild(row);
@@ -104,7 +106,7 @@ export class LoadingScreen {
   hide(onGone?: () => void, instant = false): void {
     if (this.done || this.finishing) return;
     this.target = 1;
-    this.stepEl.textContent = 'Welcome home';
+    this.stepEl.textContent = i18nT('loadingWelcome');
     this.onGone = onGone ?? null;
 
     if (instant) {
@@ -138,7 +140,7 @@ export class LoadingScreen {
 
 /** Turns "vegetation" / "Baking terrain" into sentence-cased prose. */
 function prettyStep(label: string): string {
-  if (!label) return 'Loading…';
+  if (!label) return i18nT('loadingFallback');
   const s = label.trim();
   const cased = s.charAt(0).toUpperCase() + s.slice(1);
   return /[.…!?]$/.test(cased) ? cased : `${cased}…`;
@@ -153,12 +155,12 @@ export interface LegendEntry {
 }
 
 const LEGEND: LegendEntry[] = [
-  { keys: ['W', 'A', 'S', 'D'], text: 'Move' },
-  { keys: ['Shift'], text: 'Run', wide: true },
-  { keys: ['Space'], text: 'Jump', wide: true },
-  { keys: ['Mouse'], text: 'Look', wide: true },
-  { keys: ['E'], text: 'Interact' },
-  { keys: ['Esc'], text: 'Release cursor', wide: true },
+  { keys: ['W', 'A', 'S', 'D'], text: i18nT('legendMove') },
+  { keys: ['Shift'], text: i18nT('legendRun'), wide: true },
+  { keys: ['Space'], text: i18nT('legendJump'), wide: true },
+  { keys: ['Mouse'], text: i18nT('legendLook'), wide: true },
+  { keys: ['E'], text: i18nT('legendInteract') },
+  { keys: ['Esc'], text: i18nT('legendReleaseCursor'), wide: true },
 ];
 
 /** Which face the start card is wearing. */
@@ -166,22 +168,22 @@ export type StartMode = 'title' | 'paused' | 'retry';
 
 const COPY: Record<StartMode, { eyebrow: string; title: string; cta: string; foot: string }> = {
   title: {
-    eyebrow: 'Kanto · Route 1 South',
-    title: 'PALLET TOWN',
-    cta: 'Click to play',
-    foot: 'Your mouse will be captured. Press Esc to let it go.',
+    eyebrow: i18nT('startEyebrowTitle'),
+    title: i18nT('startTitleTitle'),
+    cta: i18nT('startCtaTitle'),
+    foot: i18nT('startFootTitle'),
   },
   paused: {
-    eyebrow: 'Paused',
-    title: 'TAKE A BREATH',
-    cta: 'Click to resume',
-    foot: 'The town is waiting exactly where you left it.',
+    eyebrow: i18nT('startEyebrowPaused'),
+    title: i18nT('startTitlePaused'),
+    cta: i18nT('startCtaPaused'),
+    foot: i18nT('startFootPaused'),
   },
   retry: {
-    eyebrow: 'Almost there',
-    title: 'ONE MORE CLICK',
-    cta: 'Click to look around',
-    foot: 'Your browser held on to the cursor. Clicking again hands it over.',
+    eyebrow: i18nT('startEyebrowRetry'),
+    title: i18nT('startTitleRetry'),
+    cta: i18nT('startCtaRetry'),
+    foot: i18nT('startFootRetry'),
   },
 };
 
@@ -205,8 +207,8 @@ export class StartCard {
     this.el = el('div', 'pt-overlay pt-start is-hidden is-gone');
 
     const card = el('div', 'pt-card');
-    this.eyebrow = el('div', 'pt-card__eyebrow', 'Kanto · Route 1 South');
-    this.title = el('h2', 'pt-card__title', 'PALLET TOWN');
+    this.eyebrow = el('div', 'pt-card__eyebrow', i18nT('startEyebrowTitle'));
+    this.title = el('h2', 'pt-card__title', i18nT('startTitleTitle'));
     card.appendChild(this.eyebrow);
     card.appendChild(this.title);
     card.appendChild(el('div', 'pt-card__rule'));
@@ -224,10 +226,10 @@ export class StartCard {
 
     this.cta = el('button', 'pt-cta') as HTMLButtonElement;
     this.cta.type = 'button';
-    this.cta.textContent = 'Click to play';
+    this.cta.textContent = i18nT('startCtaTitle');
     card.appendChild(this.cta);
 
-    this.foot = el('p', 'pt-card__foot', 'Your mouse will be captured. Press Esc to let it go.');
+    this.foot = el('p', 'pt-card__foot', i18nT('startFootTitle'));
     card.appendChild(this.foot);
 
     this.el.appendChild(card);

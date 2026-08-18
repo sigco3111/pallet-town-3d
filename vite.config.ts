@@ -12,6 +12,7 @@ import { defineConfig } from 'vite';
  * usual suspects have to be repeated here or the watcher walks node_modules.
  */
 export default defineConfig({
+  base: './',
   /**
    * The creature turntable at `/viewer.html` is a second entry point. Vite only
    * builds `index.html` unless the others are named, so without this the

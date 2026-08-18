@@ -3,6 +3,7 @@ import type { GameContext } from '../../core/Context';
 import { EVENTS } from '../../core/Context';
 import type { System } from '../../core/Engine';
 import { clamp, lerp } from '../../core/Noise';
+import { t as i18nT, speciesDisplayName, moveDisplayName } from '../../i18n';
 import { buildPokeBall, type PokeBall } from '../pokemon/PokeBall';
 import { Battle, type BattleAction, type BattleEvent, type Side } from './BattleEngine';
 import { MOVES, SPECIES, type SpeciesId } from './data';
@@ -230,8 +231,8 @@ export class BattleSystem implements System {
     this.idleDrift = false;
 
     this.ui.show();
-    this.ui.setFoe(SPECIES[wildSpecies].name.toUpperCase(), wildLevel, 1);
-    this.ui.setAlly(SPECIES[partner.species].name.toUpperCase(), partner.level, this.battle.player.hp, this.battle.player.stats.hp);
+    this.ui.setFoe(speciesDisplayName(wildSpecies).toUpperCase(), wildLevel, 1);
+    this.ui.setAlly(speciesDisplayName(partner.species).toUpperCase(), partner.level, this.battle.player.hp, this.battle.player.stats.hp);
 
     await this.wait(0.12);
     this.fader.style.opacity = '0';
@@ -319,7 +320,7 @@ export class BattleSystem implements System {
     });
     this.ctx.events.emit('battle:appear');
 
-    const sayP = this.ui.say(`Wild ${wildName} appeared!`, 0.7);
+    const sayP = this.ui.say(i18nT('battleWildAppeared').replaceAll('${name}', wildName), 0.7);
 
     // Slow arc from the low reveal up into the wide two-shot.
     const wildHead = PAD_WILD.clone().add(new THREE.Vector3(0, 0.32, 0));
@@ -337,7 +338,7 @@ export class BattleSystem implements System {
 
     // ---- Send-out: ball toss, burst, creature out.
     this.marker = 'send-out';
-    const sendSay = this.ui.say(`Go! ${b.player.name}!`, 0.5);
+    const sendSay = this.ui.say(i18nT('battleGoForIt').replaceAll('${name}', b.player.name), 0.5);
     await this.throwBall();
     await sendSay;
 
@@ -383,7 +384,7 @@ export class BattleSystem implements System {
     this.idleDrift = true;
     this.menuChoice = null;
     this.ui.showMainMenu();
-    void this.ui.say(`What will ${this.battle.player.name} do?`, 9999);
+    void this.ui.say(i18nT('battleWhatWillDo').replaceAll('${name}', this.battle.player.name), 9999);
   }
 
   /* ================================================================== */
@@ -479,7 +480,7 @@ export class BattleSystem implements System {
         await this.playFaint(ev.side);
         break;
       case 'run':
-        await this.ui.say(ev.success ? 'Got away safely!' : "Can't escape!", 0.8);
+        await this.ui.say(ev.success ? i18nT('battleRanAway') : i18nT('battleCantEscape'), 0.8);
         break;
       case 'end':
         break;
@@ -494,12 +495,12 @@ export class BattleSystem implements System {
     const dPad = this.padOf(defenderSide);
     const move = MOVES[ev.moveId];
     const b = this.battle!;
-    const attackerName = ev.side === 'player' ? b.player.name : `Wild ${b.wild.name}`;
+    const attackerName = ev.side === 'player' ? speciesDisplayName(b.player.species) : i18nT('battleWildPrefix').replaceAll('${name}', speciesDisplayName(b.wild.species))
 
     // Camera: punch in over the attacker's shoulder.
     this.marker = 'windup';
     this.punchInOn(ev.side);
-    const sayP = this.ui.say(`${attackerName} used ${move.name.toUpperCase()}!`, 0.4);
+    const sayP = this.ui.say(i18nT('battleUsedMove').replaceAll('${attacker}', attackerName).replaceAll('${move}', moveDisplayName(move.id)), 0.4);
 
     // Wind-up: crouch and coil.
     await this.animate(0.22, (t) => {
@@ -564,7 +565,7 @@ export class BattleSystem implements System {
         defender.group.position.x = dPad.x + c * 0.5;
       });
       await sayP;
-      await this.ui.say('The attack missed!', 0.7);
+      await this.ui.say(i18nT('battleAttackMissed'), 0.7);
     } else {
       const eff = ev.effectiveness;
       const strength = (eff >= 2 ? 1.7 : eff === 0 ? 0.3 : eff < 1 ? 0.6 : 1) * (ev.crit ? 1.35 : 1);
@@ -595,14 +596,14 @@ export class BattleSystem implements System {
 
       await sayP;
 
-      if (ev.crit) await this.ui.say('A critical hit!', 0.55);
+      if (ev.crit) await this.ui.say(i18nT('battleCriticalHit'), 0.55);
       if (eff >= 2) {
         this.marker = 'message-eff';
-        await this.ui.say("It's super effective!", 0.65);
+        await this.ui.say(i18nT('battleSuperEffective'), 0.65);
       } else if (eff === 0) {
-        await this.ui.say(`It doesn't affect ${defenderSide === 'wild' ? `Wild ${b.wild.name}` : b.player.name}...`, 0.65);
+        await this.ui.say(i18nT('battleDoesNotAffect').replaceAll('${target}', defenderSide === 'wild' ? i18nT('battleWildPrefix').replaceAll('${name}', speciesDisplayName(b.wild.species)) : speciesDisplayName(b.player.species)), 0.65);
       } else if (eff < 1) {
-        await this.ui.say("It's not very effective...", 0.65);
+        await this.ui.say(i18nT('battleNotEffective'), 0.65);
       }
       await this.waitFor(() => !this.ui.draining);
     }
@@ -620,8 +621,8 @@ export class BattleSystem implements System {
 
   private async playStat(ev: Extract<BattleEvent, { kind: 'stat' }>): Promise<void> {
     const b = this.battle!;
-    const userName = ev.side === 'player' ? b.player.name : `Wild ${b.wild.name}`;
-    const targetName = ev.target === 'player' ? b.player.name : `Wild ${b.wild.name}`;
+    const userName = ev.side === 'player' ? speciesDisplayName(b.player.species) : i18nT('battleWildPrefix').replaceAll('${name}', speciesDisplayName(b.wild.species))
+    const targetName = ev.target === 'player' ? speciesDisplayName(b.player.species) : i18nT('battleWildPrefix').replaceAll('${name}', speciesDisplayName(b.wild.species))
     const user = this.creatureOf(ev.side);
     const target = this.creatureOf(ev.target);
     const uPad = this.padOf(ev.side);
@@ -629,7 +630,7 @@ export class BattleSystem implements System {
 
     this.marker = 'windup';
     this.punchInOn(ev.side);
-    const sayP = this.ui.say(`${userName} used ${ev.moveName.toUpperCase()}!`, 0.4);
+    const sayP = this.ui.say(i18nT('battleUsedMove').replaceAll('${attacker}', userName).replaceAll('${move}', ev.moveName), 0.4);
 
     // Posture: rear up (growl) or a quick spin (tail whip / sand).
     await this.animate(0.4, (t) => {
@@ -657,10 +658,12 @@ export class BattleSystem implements System {
 
     await sayP;
     if (ev.failed) {
-      await this.ui.say('But it failed!', 0.6);
+      await this.ui.say(i18nT('battleButFailed'), 0.6);
     } else {
-      const statName = ev.stat === 'atk' ? 'ATTACK' : ev.stat === 'def' ? 'DEFENSE' : ev.stat === 'spe' ? 'SPEED' : 'ACCURACY';
-      await this.ui.say(`${targetName}'s ${statName} ${ev.delta < 0 ? 'fell' : 'rose'}!`, 0.7);
+      const statKey = ev.stat === 'atk' ? 'battleStatAttack' : ev.stat === 'def' ? 'battleStatDefense' : ev.stat === 'spe' ? 'battleStatSpeed' : 'battleStatAccuracy';
+      const statLabel = i18nT(statKey);
+      const direction = ev.delta < 0 ? i18nT('battleStatFell') : i18nT('battleStatRose');
+      await this.ui.say(i18nT('battleStatChange').replaceAll('${target}', targetName).replaceAll('${stat}', statLabel).replaceAll('${direction}', direction), 0.7);
     }
     target.group.rotation.z = 0;
   }
@@ -669,7 +672,7 @@ export class BattleSystem implements System {
     const mon = this.creatureOf(side);
     const pad = this.padOf(side);
     const b = this.battle!;
-    const name = side === 'player' ? b.player.name : `Wild ${b.wild.name}`;
+    const name = side === 'player' ? speciesDisplayName(b.player.species) : i18nT('battleWildPrefix').replaceAll('${name}', speciesDisplayName(b.wild.species));
 
     this.marker = 'faint';
     this.ctx.events.emit('battle:faint');
@@ -720,7 +723,7 @@ export class BattleSystem implements System {
       await this.wait(0.7);
     } else if (result === 'defeat') {
       this.marker = 'defeat';
-      await this.ui.say('You whited out!', 1.2);
+      await this.ui.say(i18nT('battleWhitedOut'), 1.2);
       PlayerData.healAll();
     } else {
       this.marker = 'fled';
