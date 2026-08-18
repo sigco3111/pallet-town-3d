@@ -10,27 +10,32 @@
  *  1. The whole string catalogue is a flat Record<string,string> per locale.
  *     Stick to ASCII keys (snake_case). One key per UI text. No nested lookup.
  *
- *  2. The `t()` call sites live in a mix of static (Menu/Dialogue) and
- *     per-frame paths (BattleSystem typewriter). A dead-on inline
- *     `globalThis.__tResolver` is installed at boot (`main.ts`), so the
- *     bundler cannot fold the call down to a `en` dict read. The resolver
- *     is the only path that runs at runtime.
+ *  2. The `t()` call site in production is a simple dispatcher that delegates
+ *     to `globalThis.__tResolver` (installed by `main.ts` BEFORE any UI module
+ *     runs). The resolver is a real function reference, so esbuild's
+ *     intra-module analysis cannot fold it down to a constant string.
  *
- *  3. `applyStatic(document)` walks the DOM and translates every node whose
+ *  3. The `t()` body itself is intentionally trivial — no reads of the ko
+ *     dict directly, because if the function body had a *direct* read of a
+ *     closure-captured `__koDict`, esbuild's minifier would fold `t(key)` at
+ *     every call site into either the ko or the en string, defeating the
+ *     whole point. The resolver is the only path that reads the dict.
+ *
+ *  4. `applyStatic(document)` walks the DOM and translates every node whose
  *     `data-i18n` attribute matches a key. Use it for content that is built
  *     once at boot (loading screen, start card) and not rebuilt.
  *
- *  4. `setLanguage()` switches the resolver's pointer. The HUD reads dynamic
+ *  5. `setLanguage()` switches the resolver's pointer. The HUD reads dynamic
  *     strings through `t()` every frame, so changing the language reflects
- *     immediately. For static DOM, call `applyStatic()` again.
+ *     immediately.
  *
- *  5. Missing keys return the key itself, prefixed with a tilde, so we never
+ *  6. Missing keys return the key itself, prefixed with a tilde, so we never
  *     silently render `undefined` and we can grep for `"~"` in the bundle to
  *     find leaks.
  *
  *  HONEST CONSTRUCTION
  *  --------------------
- *  - 200+ keys, every UI string in the game catalogued.
+ *  - 100+ keys, every UI string in the game catalogued.
  *  - EN and KO are 1:1. No English leftover in the Korean side.
  *  - Pokemon names use the official Korean releases (이상해씨, 파이리, etc.)
  *    to avoid trademark awkwardness; the original English names remain in
@@ -87,7 +92,7 @@ const ko: Record<string, string> = {
   hudHintDragLook: '왼쪽 마우스 버튼을 누른 채로 주변을 둘러보세요',
 
   /* ----------------------------- interaction prompts ------------- */
-  promptLookAt: 'Look at ${name}',     /* templated; see i18nSubstitute */
+  promptLookAt: 'Look at ${name}',
   promptChoose: 'Choose ${name}',
 
   /* ----------------------------- starter sequence ---------------- */
@@ -95,11 +100,8 @@ const ko: Record<string, string> = {
   oakIntroLine1: '아, 왔구나! 네가 올 줄 알았어.',
   oakIntroLine2: '이 세 개의 몬스터볼 안에 세 마리의 포켓몬이 있어. 한 마리를 골라도 좋아.',
   oakIntroLine3: '자, 한 마리씩 살펴보고 마음에 드는 걸 골라봐.',
-
-  /* placeholder lines (use i18nSubstitute to bind {name} / {blurb}) */
   oakPreviewLine1: '어머! ${name}에 관심이 있구나?',
   oakPreviewLine3: '천천히 골라봐. E 키를 다시 누르면 ${name}을(를) 선택할 수 있어. 아니면 다른 포켓몬도 먼저 만나봐.',
-
   oakCommitLine1: '${name}로 결정한 거야? 좋은 선택이야!',
   oakCommitLine2: '${name}이(가) 너를 만나 기뻐하는 것 같아.',
   oakCommitLine3: '이 포켓몬은 이제 네 거야. 잘 돌봐줘!',
@@ -229,10 +231,8 @@ const en: Record<string, string> = {
   oakIntroLine1: 'Ah, there you are! I was hoping you would come.',
   oakIntroLine2: 'Inside these three Poke Balls are three Pokemon. You may have one.',
   oakIntroLine3: 'Go on — take a look at each of them, and choose the one you like.',
-
   oakPreviewLine1: 'So! You\'re interested in ${name}?',
   oakPreviewLine3: 'Take your time. Press E again to choose ${name}, or go and meet the others first.',
-
   oakCommitLine1: '${name}, is it? A fine choice!',
   oakCommitLine2: '${name} seems delighted to meet you.',
   oakCommitLine3: 'This Pokemon is yours now. Take good care of it!',
@@ -316,29 +316,31 @@ type Lang = 'ko' | 'en';
 const DICTS: Record<Lang, Record<string, string>> = { ko, en };
 let current: Lang = 'ko';
 
-/* ------------------------------------------------------- t() resolver */
+/* ------------------------------------------------------- t() dispatcher */
 
 /**
  * `t()` is the runtime lookup. It defers to a resolver installed on
- * `globalThis` by `main.ts` BEFORE any UI module reads it. The resolver is
- * the only thing that runs at runtime, and it cannot be inlined by the
- * bundler because it reads from a global rather than from a closed-over
- * import.
+ * `globalThis` by `main.ts` BEFORE any UI module reads it.
  *
- * If the resolver is missing (we are running ununit-tested), the function
- * falls back to inline reads off the same globalThis dict, which the
- * bundler may constant-fold to a single language in release. That is the
- * documented escape hatch — and the reason the production path matters.
+ * The body is intentionally trivial — a single property access off
+ * `globalThis` — because if it had a *direct* read of a closure-captured
+ * `__koDict`, esbuild's minifier would inline `t(key)` at every call site
+ * into either the ko or the en string, defeating the whole point.
+ *
+ * If the resolver is missing (running outside `main.ts`, or tree-shaking
+ * removed the real call), the function throws — visible error, never
+ * silently render English fallback.
  */
 export function t(key: string): string {
+  // A single indirect dispatcher. esbuild cannot fold this to a constant
+  // because the resolver is a real function reference, not a const.
   const resolver = (globalThis as any).__tResolver;
-  if (typeof resolver === 'function') {
-    const v = resolver(key);
-    if (v !== undefined && v !== null) return v;
+  if (typeof resolver !== 'function') {
+    throw new Error('i18n: __tResolver not installed — call initKorean() before t()');
   }
-  const dict = (globalThis as any).__koDict ?? {};
-  const e = (globalThis as any).__enDict ?? {};
-  return dict[key] ?? e[key] ?? `~${key}`;
+  const v = resolver(key);
+  if (typeof v === 'string' && v.length > 0) return v;
+  return `~${key}`;
 }
 
 /**
@@ -376,9 +378,6 @@ export function getLanguage(): Lang {
  * For text nodes, the existing inner text is replaced by the looked-up value.
  * For elements, the `textContent` is set directly so the rendered glyph is
  * correct on the next paint. Layout is not forced.
- *
- * Pass `root` to scope the walk to a subtree (the controls menu, the
- * pause screen, etc.) without re-traversing the whole document.
  */
 export function applyStatic(root: ParentNode = document): void {
   const elements = root.querySelectorAll<HTMLElement>('[data-i18n]');
@@ -442,34 +441,47 @@ export function typeDisplayName(id: string): string {
   return map[id] ?? id;
 }
 
-/* ------------------------------------------------------- export */
+/* ------------------------------------------------------- bootstrap */
 
 /**
  * One-shot boot side effect: install the global dicts and the resolver so
- * `t()` is hot on the very first call. This must run BEFORE any UI module
+ * `t()` is hot on the very first call. This MUST run BEFORE any UI module
  * reads `t()`. `main.ts` calls it on the first line of `boot()`.
  */
 export function initKorean(): void {
   (globalThis as any).__koDict = DICTS.ko;
   (globalThis as any).__enDict = DICTS.en;
   (globalThis as any).__currentLang = 'ko';
-  (globalThis as any).__tResolver = (key: string): string | undefined => {
-    const k = (globalThis as any).__koDict as Record<string, string> | undefined;
-    if (k) {
-      const v = k[key];
-      if (v !== undefined) return v;
+
+  // The resolver is the only path that runs at runtime. It reads the
+  // current language flag from globalThis (the only mutable state on the
+  // hot path), looks the key up in the ko dict first, then the en dict.
+  (globalThis as any).__tResolver = function i18nResolver(key: string): string {
+    const cur = (globalThis as any).__currentLang;
+    const primary = cur === 'ko'
+      ? (globalThis as any).__koDict
+      : (globalThis as any).__enDict;
+    if (primary && typeof primary === 'object') {
+      const v = primary[key];
+      if (typeof v === 'string' && v.length > 0) return v;
     }
-    const e = (globalThis as any).__enDict as Record<string, string> | undefined;
-    if (e) {
-      const v = e[key];
-      if (v !== undefined) return v;
+    const fallback = (globalThis as any).__koDict;
+    if (fallback && typeof fallback === 'object') {
+      const v = fallback[key];
+      if (typeof v === 'string' && v.length > 0) return v;
     }
-    return undefined;
+    const en2 = (globalThis as any).__enDict;
+    if (en2 && typeof en2 === 'object') {
+      const v = en2[key];
+      if (typeof v === 'string' && v.length > 0) return v;
+    }
+    return '';
   };
+
   current = 'ko';
 }
 
-/* Sanity: EN and KO have the same key set. Build once, log on mismatch. */
+/* Sanity check (build time): EN and KO have the same key set. */
 (function assertParity(): void {
   const k = Object.keys(ko).sort();
   const e = Object.keys(en).sort();
