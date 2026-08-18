@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bakeCavityAO } from '../../fx/Sculpt';
 import { makeEye } from '../../fx/CreatureMaterials';
 import { makeRng, clamp } from '../../core/Noise';
+import { speciesBlurb, typeLongName } from '../../i18n';
 
 /**
  * Shared creature rig, idle performance, and eye assembly.
@@ -36,9 +37,9 @@ export interface Creature {
 }
 
 export const STARTERS: { id: StarterId; name: string; type: string; blurb: string }[] = [
-  { id: 'bulbasaur', name: 'Bulbasaur', type: 'Grass', blurb: 'A seed Pokemon. Calm and patient, it carries a bulb that grows along with it.' },
-  { id: 'charmander', name: 'Charmander', type: 'Fire', blurb: 'A lizard Pokemon. The flame on its tail shows exactly how it is feeling.' },
-  { id: 'squirtle', name: 'Squirtle', type: 'Water', blurb: 'A tiny turtle Pokemon. Its shell hardens as it grows.' },
+  { id: 'bulbasaur', name: 'Bulbasaur', type: typeLongName('grass'), blurb: speciesBlurb('bulbasaur') },
+  { id: 'charmander', name: 'Charmander', type: typeLongName('fire'), blurb: speciesBlurb('charmander') },
+  { id: 'squirtle', name: 'Squirtle', type: typeLongName('water'), blurb: speciesBlurb('squirtle') },
 ];
 
 /**

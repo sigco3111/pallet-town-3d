@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { EVENTS, type GameContext } from '../core/Context';
+import { t as i18nT } from '../i18n';
 import { makeRng, rangeOf, pick, clamp, lerp } from '../core/Noise';
 import { roundedBox } from '../fx/Sculpt';
 import {
@@ -2394,7 +2395,7 @@ export function buildLabInterior(ctx: GameContext): void {
     id: 'lab.door.enter',
     position: doorAnchor,
     radius: 3.1,
-    label: "Enter Oak's Laboratory",
+    label: i18nT('labEnterLabel'),
     enabled: () => !inside && !busy,
     onInteract: () => void travel(true),
   });
@@ -2403,7 +2404,7 @@ export function buildLabInterior(ctx: GameContext): void {
     id: 'lab.door.exit',
     position: new THREE.Vector3(DOOR_X, Y(1.3), IZ1 - 0.3),
     radius: 2.6,
-    label: 'Step outside',
+    label: i18nT('labExitLabel'),
     enabled: () => inside && !busy,
     onInteract: () => void travel(false),
   });

@@ -16,6 +16,7 @@ import {
   dirtDecalTexture,
   carvedSignMaps,
 } from '../fx/PropMaterials';
+import { t as i18nT } from '../i18n';
 
 /**
  * Props — everything in Pallet Town that is not ground, water, building or plant.
@@ -561,10 +562,12 @@ function buildFences(ctx: GameContext, kit: PropKit): { posts: PostSample[] } {
 /* ------------------------------------------------------------------ */
 
 const SIGN_LINES = [
-  'PALLET TOWN',
-  '"Shades of your journey await!"',
-  'A quiet seaside town where every trainer starts out.',
+  i18nT('signLine1'),
+  i18nT('signLine2'),
+  i18nT('signLine3'),
 ];
+const SIGN_TITLE_BANNER = i18nT('signTitle');
+const SIGN_SUBTITLE_BANNER = i18nT('signSubtitle');
 
 function buildTownSign(ctx: GameContext, kit: PropKit): void {
   const sx = -2.5;
@@ -644,8 +647,8 @@ function buildTownSign(ctx: GameContext, kit: PropKit): void {
   const PW = BW - 0.12;
   const PH = BH - 0.1;
   const maps = carvedSignMaps('pallet', {
-    title: 'PALLET TOWN',
-    subtitle: 'Shades of your journey await!',
+    title: SIGN_TITLE_BANNER,
+    subtitle: SIGN_SUBTITLE_BANNER,
     aspect: PW / PH,
     ink: 0x35506b,
     timber: 0xc59a68,
@@ -676,7 +679,7 @@ function buildTownSign(ctx: GameContext, kit: PropKit): void {
     id: 'sign.pallet',
     position: anchor,
     radius: 3.4,
-    label: 'Read the sign',
+    label: i18nT('signReadLabel'),
     onInteract: () => {
       ctx.events.emit(EVENTS.SAY, { speaker: 'PALLET TOWN', lines: SIGN_LINES });
     },

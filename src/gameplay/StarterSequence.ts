@@ -3,7 +3,7 @@ import type { GameContext } from '../core/Context';
 import { EVENTS } from '../core/Context';
 import { buildPokeBall, buildStarter, STARTERS, type Creature, type StarterId, type PokeBall } from './Pokemon';
 import { clamp } from '../core/Noise';
-import { t as i18nT } from '../i18n';
+import { t as i18nT, speciesDisplayName } from '../i18n';
 
 /**
  * The starter choice.
@@ -127,7 +127,7 @@ export function buildStarterSequence(ctx: GameContext): void {
     group.add(sparkles);
 
     slots.push({
-      id: meta.id, name: meta.name, blurb: meta.blurb,
+      id: meta.id, name: speciesDisplayName(meta.id), blurb: meta.blurb,
       anchor, ball, creature, release: 0, target: 0, ring, sparkles,
     });
   }
@@ -200,7 +200,7 @@ export function buildStarterSequence(ctx: GameContext): void {
         i18nT('oakCommitLine2').replaceAll('${name}', slot.name),
         i18nT('oakCommitLine3'),
       ],
-      () => ctx.events.emit(EVENTS.STARTER_CHOSEN, { id: slot.id, name: slot.name }),
+      () => ctx.events.emit(EVENTS.STARTER_CHOSEN, { id: slot.id, name: speciesDisplayName(slot.id) }),
     );
   }
 

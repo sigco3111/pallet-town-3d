@@ -13,6 +13,7 @@ import { buildProps } from './Props';
 import { buildLabInterior } from './LabInterior';
 import { buildWildGrass } from './WildGrass';
 import { buildBattleArena } from '../gameplay/battle/BattleScene';
+import { worldStepLabel } from '../i18n';
 
 /**
  * World — orchestrates the build order for Pallet Town.
@@ -68,15 +69,15 @@ export class World {
 
   async build(onProgress?: (label: string, pct: number) => void): Promise<void> {
     const steps: [string, (ctx: GameContext) => void | Promise<void>][] = [
-      ['Raising the sky', buildAtmosphere],
-      ['Shaping the ground', buildTerrain],
-      ['Filling the bay', buildWater],
-      ['Building the town', buildBuildings],
-      ['Planting', buildVegetation],
-      ["Setting out props", buildProps],
-      ["Furnishing Oak's lab", buildLabInterior],
-      ['Wild grass', buildWildGrass],
-      ['Battle arena', buildBattleArena],
+      ['sky', buildAtmosphere],
+      ['ground', buildTerrain],
+      ['water', buildWater],
+      ['town', buildBuildings],
+      ['vegetation', buildVegetation],
+      ['props', buildProps],
+      ['lab', buildLabInterior],
+      ['wild', buildWildGrass],
+      ['battle', buildBattleArena],
     ];
 
     // Per-step timings. Load time is on the player's critical path and every
@@ -86,14 +87,15 @@ export class World {
     const t0 = performance.now();
 
     for (let i = 0; i < steps.length; i++) {
-      const [label, fn] = steps[i];
+      const [key, fn] = steps[i];
+      const label = worldStepLabel(key);
       onProgress?.(label, i / steps.length);
       // Yield to the event loop so the loading screen can actually paint
       // between heavy synchronous bakes.
       await new Promise((r) => requestAnimationFrame(r));
       const start = performance.now();
       await fn(this.ctx);
-      timings.push([label, performance.now() - start]);
+      timings.push([key, performance.now() - start]);
     }
 
     const total = performance.now() - t0;

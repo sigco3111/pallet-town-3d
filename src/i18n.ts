@@ -61,6 +61,46 @@ const ko: Record<string, string> = {
   loadingPct: '0%',
   loadingFallback: '불러오는 중',
 
+  /* ----------------------------- world build steps --------------- */
+  worldStepSky: '하늘을 그리는 중',
+  worldStepGround: '지형을 깎는 중',
+  worldStepWater: '만(灣)을 채우는 중',
+  worldStepTown: '마을을 짓는 중',
+  worldStepVegetation: '식생을 심는 중',
+  worldStepProps: '소품을 배치하는 중',
+  worldStepLab: '오박사의 연구소를 가꾸는 중',
+  worldStepWild: '야생 풀숲을 자라게 하는 중',
+  worldStepBattle: '배틀 장소를 세우는 중',
+  worldStepDefault: '준비하는 중',
+
+  /* ----------------------------- town sign (Props.ts) --------------- */
+  signTitle: 'PALLET TOWN',
+  signSubtitle: '여정의 시작',
+  signLine1: '태초마을',
+  signLine2: '"여정이 시작되리라!"',
+  signLine3: '해안을 마주한 작은 마을, 모든 트레이너의 여정이 시작돼.',
+  signReadLabel: '표지판 읽기',
+
+  /* ----------------------------- lab interior (LabInterior.ts) ------- */
+  labEnterLabel: "오박사 연구소에 들어가기",
+  labExitLabel: '밖으로 나오기',
+
+  /* ----------------------------- pokemon species blurb (shared.ts) -- */
+  speciesBlurbBulbasaur: '씨앗 포켓몬. 차분하고 인내심이 강해, 자라면서 함께 자라는 구근을 등에 지니고 있지.',
+  speciesBlurbCharmander: '도마뱀 포켓몬. 꼬리의 불꽃이 감정 상태를 그대로 보여줘.',
+  speciesBlurbSquirtle: '작은 거북 포켓몬. 자라면서 등껍질이 단단해져.',
+  speciesBlurbPidgey: '작은 새 포켓몬. 다만 너무 작아서 바람에 실려 날아가.',
+  speciesBlurbRattata: '쥐 포켓몬. 어디든 살 수 있는 끈질긴 생명력의 상징.',
+
+  /* ----------------------------- type chit (shared.ts) -------------- */
+  typeGrassLong: '풀',
+  typeFireLong: '불',
+  typeWaterLong: '물',
+  typeNormalLong: '노말',
+  typeFlyingLong: '비행',
+  typePoisonLong: '독',
+  typeGroundLong: '땅',
+
   /* ----------------------------- start card ----------------------- */
   startEyebrowTitle: '관동 · 1번도로 남쪽',
   startEyebrowPaused: '일시 정지',
@@ -191,6 +231,46 @@ const en: Record<string, string> = {
   loadingSending: 'Waking the world',
   loadingPct: '0%',
   loadingFallback: 'Loading…',
+
+  /* ----------------------------- world build steps --------------- */
+  worldStepSky: 'Raising the sky',
+  worldStepGround: 'Shaping the ground',
+  worldStepWater: 'Filling the bay',
+  worldStepTown: 'Building the town',
+  worldStepVegetation: 'Planting',
+  worldStepProps: 'Setting out props',
+  worldStepLab: "Furnishing Oak's lab",
+  worldStepWild: 'Wild grass',
+  worldStepBattle: 'Battle arena',
+  worldStepDefault: 'Loading…',
+
+  /* ----------------------------- town sign (Props.ts) --------------- */
+  signTitle: 'PALLET TOWN',
+  signSubtitle: 'Shades of your journey',
+  signLine1: 'PALLET TOWN',
+  signLine2: '"Shades of your journey await!"',
+  signLine3: 'A quiet seaside town where every trainer starts out.',
+  signReadLabel: 'Read the sign',
+
+  /* ----------------------------- lab interior (LabInterior.ts) ------- */
+  labEnterLabel: "Enter Oak's Laboratory",
+  labExitLabel: 'Step outside',
+
+  /* ----------------------------- pokemon species blurb (shared.ts) -- */
+  speciesBlurbBulbasaur: 'A seed Pokémon. Calm and patient, it carries a bulb that grows along with it.',
+  speciesBlurbCharmander: 'A lizard Pokémon. The flame on its tail shows exactly how it is feeling.',
+  speciesBlurbSquirtle: 'A tiny turtle Pokémon. Its shell hardens as it grows.',
+  speciesBlurbPidgey: 'A small bird Pokémon. It is so light that strong winds can carry it away.',
+  speciesBlurbRattata: 'A mouse Pokémon. It symbolises the tenacity of life — it can survive anywhere.',
+
+  /* ----------------------------- type chit (shared.ts) -------------- */
+  typeGrassLong: 'Grass',
+  typeFireLong: 'Fire',
+  typeWaterLong: 'Water',
+  typeNormalLong: 'Normal',
+  typeFlyingLong: 'Flying',
+  typePoisonLong: 'Poison',
+  typeGroundLong: 'Ground',
 
   /* ----------------------------- start card ----------------------- */
   startEyebrowTitle: 'Kanto · Route 1 South',
@@ -398,6 +478,38 @@ export function applyStatic(root: ParentNode = document): void {
 
 /* ------------------------------------------------------- display helpers */
 
+/** Display blurb for a species by SpeciesId. */
+export function speciesBlurb(id: 'bulbasaur' | 'charmander' | 'squirtle' | 'pidgey' | 'rattata'): string {
+  const map = {
+    bulbasaur: t('speciesBlurbBulbasaur'),
+    charmander: t('speciesBlurbCharmander'),
+    squirtle: t('speciesBlurbSquirtle'),
+    pidgey: t('speciesBlurbPidgey'),
+    rattata: t('speciesBlurbRattata'),
+  } as const;
+  return map[id] ?? '';
+}
+
+/**
+ * Map a build-step label to its i18n key. The keys are sourced from the
+ * (label, fn) tuples in World.ts build(); call the inverse here from any
+ * module that wants to display a translated label.
+ */
+export function worldStepLabel(stepKey: string): string {
+  const map: Record<string, string> = {
+    sky: t('worldStepSky'),
+    ground: t('worldStepGround'),
+    water: t('worldStepWater'),
+    town: t('worldStepTown'),
+    vegetation: t('worldStepVegetation'),
+    props: t('worldStepProps'),
+    lab: t('worldStepLab'),
+    wild: t('worldStepWild'),
+    battle: t('worldStepBattle'),
+  };
+  return map[stepKey] ?? t('worldStepDefault');
+}
+
 /** Display name for a species by SpeciesId. */
 export function speciesDisplayName(id: 'bulbasaur' | 'charmander' | 'squirtle' | 'pidgey' | 'rattata'): string {
   const map = {
@@ -423,6 +535,20 @@ export function moveDisplayName(id: string): string {
     growl: t('moveGrowl'),
     'tail-whip': t('moveTailWhip'),
     'sand-attack': t('moveSandAttack'),
+  };
+  return map[id] ?? id;
+}
+
+/** Long-form type name (e.g. full caps) for blurb lists. */
+export function typeLongName(id: string): string {
+  const map: Record<string, string> = {
+    normal: t('typeNormalLong'),
+    grass: t('typeGrassLong'),
+    fire: t('typeFireLong'),
+    water: t('typeWaterLong'),
+    flying: t('typeFlyingLong'),
+    poison: t('typePoisonLong'),
+    ground: t('typeGroundLong'),
   };
   return map[id] ?? id;
 }
