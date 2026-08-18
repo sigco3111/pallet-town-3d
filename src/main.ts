@@ -13,6 +13,13 @@ import { AudioDirector } from './audio/Audio';
 const SPAWN = new THREE.Vector3(-7.6, 0, 6.2);
 const SPAWN_YAW = -0.62;
 
+
+// Install Korean i18n BEFORE any UI module runs. The resolver lives on
+// globalThis so the bundle cannot fold t() calls down to a single language.
+initKorean();
+setLanguage('ko');
+applyStatic(document);
+
 async function boot(): Promise<void> {
   const container = document.getElementById('app')!;
   const engine = new Engine(container);
