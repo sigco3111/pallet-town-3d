@@ -492,3 +492,18 @@ export function initKorean(): void {
     console.warn('[i18n] dict size mismatch', { ko: k.length, en: e.length, onlyKo, onlyEn });
   }
 })();
+
+/* ----------------------------------------------------------------- */
+/* Self-install at module-load time.                                  */
+/*                                                                    */
+/* ES module hoisting means that any module which imports i18n.ts will */
+/* evaluate its top-level code BEFORE main.ts's `initKorean()` call.   */
+/* That includes const literals that inline `i18nT(...)` (e.g. the     */
+/* LEGEND array in Menu.ts), which evaluate at module-eval time.       */
+/*                                                                    */
+/* To avoid a "resolver not installed" race, we install the resolver   */
+/* HERE — at the bottom of i18n.ts — so it is on globalThis from the   */
+/* moment this module is finished evaluating, regardless of which      */
+/* file imported it first.                                            */
+/* ----------------------------------------------------------------- */
+initKorean();
